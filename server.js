@@ -269,6 +269,25 @@ function createRequestHandler({ db, sessionSecret, rateLimitMax = 20 } = {}) {
   let cachedSecret = sessionSecret || null;
   let lastVercelImapSyncAt = 0;
   let activeVercelImapSync = null;
+  let lastAutoCloseAt = 0;
+  let activeAutoClose = null;
+
+  async function maybeAutoCloseResolved() {
+    if (process.env.NODE_ENV === 'test') return;
+    const nowMs = Date.now();
+    if (nowMs - lastAutoCloseAt < 5 * 60 * 1000) return;
+    lastAutoCloseAt = nowMs;
+    if (!activeAutoClose) {
+      activeAutoClose = autoCloseResolvedTickets(database)
+        .catch((err) => {
+          console.error('[AutoClose] Error:', err.message || err);
+        })
+        .finally(() => {
+          activeAutoClose = null;
+        });
+    }
+    await activeAutoClose;
+  }
 
   async function maybeSyncImapOnServerless() {
     if (!process.env.VERCEL) return;
@@ -638,6 +657,7 @@ function createRequestHandler({ db, sessionSecret, rateLimitMax = 20 } = {}) {
         if (!user) return sendJson(res, 401, { error: 'Authentication required.' });
 
         await maybeSyncImapOnServerless();
+        await maybeAutoCloseResolved();
 
         const statusFilter = url.searchParams.get('status') || '';
         const priorityFilter = url.searchParams.get('priority') || '';
@@ -1312,6 +1332,43 @@ function createRequestHandler({ db, sessionSecret, rateLimitMax = 20 } = {}) {
   };
 }
 
+async function autoCloseResolvedTickets(database) {
+  const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const rows = await database.all(
+    `SELECT ${TICKET_META_COLS}, u.email AS user_email
+     FROM tickets t LEFT JOIN users u ON u.id = t.employee_id
+     WHERE t.status = 'Resolved' AND t.updated_at <= ?
+     ORDER BY t.id ASC LIMIT 20`,
+    [cutoffIso]
+  );
+  if (!rows || rows.length === 0) return 0;
+
+  let closedCount = 0;
+  for (const row of rows) {
+    const now = new Date().toISOString();
+    const res = await database.run(
+      "UPDATE tickets SET status = 'Closed', updated_at = ? WHERE id = ? AND status = 'Resolved'",
+      [now, row.id]
+    );
+    if (res.changes > 0) {
+      closedCount++;
+      const empUser = await database.get('SELECT id, email, full_name FROM users WHERE id = ?', [row.employee_id]);
+      const formatted = formatTicket({ ...row, status: 'Closed', updated_at: now });
+      await sendStatusChangeEmail({
+        db: database,
+        ticket: formatted,
+        employeeUser: empUser,
+        oldStatus: 'Resolved',
+        newStatus: 'Closed',
+        adminNotes: 'Automatically closed 24 hours after resolution.',
+      }).catch((err) => {
+        console.error('[AutoClose] Email error:', err.message || err);
+      });
+    }
+  }
+  return closedCount;
+}
+
 function createApp(options = {}) {
   const handler = createRequestHandler(options);
   return http.createServer((req, res) => {
@@ -1327,6 +1384,11 @@ if (require.main === module) {
   server.listen(PORT, () => {
     console.log(`Ticket Generator Tool running at http://localhost:${PORT}`);
     startImapPoller({ db, intervalMs: 20000 });
+    setInterval(() => {
+      db.ensureInitialized()
+        .then(() => autoCloseResolvedTickets(db))
+        .catch((err) => console.error('[AutoClose] Interval error:', err.message || err));
+    }, 15 * 60 * 1000);
   });
 }
 
