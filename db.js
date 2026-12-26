@@ -341,7 +341,7 @@ async function getOrCreateSessionSecret(adapter) {
 }
 
 const DEFAULT_CONFIG = {
-  companyName: 'TicketDesk',
+  companyName: 'RaiseTicket',
   supportEmail: 'ticketdesk60@gmail.com',
   supportPhone: '+1 800-555-0199',
   urgentEmail: 'ticketdesk60@gmail.com',

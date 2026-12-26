@@ -267,6 +267,28 @@ function createRequestHandler({ db, sessionSecret, rateLimitMax = 20 } = {}) {
   const checkAuthRateLimit = createRateLimiter({ maxAttempts: rateLimitMax });
   const publicDir = path.join(__dirname, 'public');
   let cachedSecret = sessionSecret || null;
+  let lastVercelImapSyncAt = 0;
+  let activeVercelImapSync = null;
+
+  async function maybeSyncImapOnServerless() {
+    if (!process.env.VERCEL) return;
+    const now = Date.now();
+    if (now - lastVercelImapSyncAt < 15000) return;
+    lastVercelImapSyncAt = now;
+    if (!activeVercelImapSync) {
+      activeVercelImapSync = Promise.race([
+        pollInboxOnce({ db: database }),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+      ])
+        .catch((err) => {
+          console.error('[IMAP:Vercel] Sync error:', err.message || err);
+        })
+        .finally(() => {
+          activeVercelImapSync = null;
+        });
+    }
+    await activeVercelImapSync;
+  }
 
   async function resolveSecret() {
     if (!cachedSecret) {
@@ -614,6 +636,8 @@ function createRequestHandler({ db, sessionSecret, rateLimitMax = 20 } = {}) {
       if (pathname === '/api/tickets' && method === 'GET') {
         const user = await getAuthenticatedUser(req);
         if (!user) return sendJson(res, 401, { error: 'Authentication required.' });
+
+        await maybeSyncImapOnServerless();
 
         const statusFilter = url.searchParams.get('status') || '';
         const priorityFilter = url.searchParams.get('priority') || '';
