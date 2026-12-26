@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RaiseTicket — Internal Complaint &amp; Ticket System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth View (Unauthenticated) -->
+  <section id="authSection" class="auth-screen">
+    <div class="auth-split">
+      <div class="auth-brand-panel">
+        <div class="brand-lockup">
+          <div class="brand-icon">RT</div>
+          <div>
+            <h1>RaiseTicket</h1>
+            <p>Internal Support &amp; Complaint Portal</p>
+          </div>
+        </div>
+
+        <div class="auth-hero">
+          <h2>Raise, track, and resolve internal issues without the clutter.</h2>
+          <p>Centralized complaint intake with automatic SLA tracking, real-time status updates, and direct email-to-ticket sync.</p>
+          <div class="auth-highlights">
+            <div class="highlight-item">
+              <strong>Employee-Only Submission</strong>
+              <span>Authenticated employees can raise tickets, attach screenshots, and track progress.</span>
+            </div>
+            <div class="highlight-item">
+              <strong>SLA-Tracked Priorities</strong>
+              <span>Automatic response targets from 2 hours (Critical) to 48 hours (Low).</span>
+            </div>
+            <div class="highlight-item">
+              <strong>Reply-by-Email Status Sync</strong>
+              <span>Admins can update ticket status and reply directly from their inbox.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-stats-bar">
+          <div>
+            <strong>2h – 48h</strong>
+            <span>Priority SLA Targets</span>
+          </div>
+          <div>
+            <strong>Real-Time</strong>
+            <span>Email &amp; In-App Sync</span>
+          </div>
+          <div>
+            <strong>Role-Based</strong>
+            <span>Employee &amp; Admin Views</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-form-panel">
+        <div class="auth-form-inner">
+          <div class="auth-form-header">
+            <h2>Sign in to RaiseTicket</h2>
+            <p>Enter your credentials or register as an employee.</p>
+          </div>
+          <div class="auth-tabs">
+            <button id="tabLogin" class="tab-btn active" type="button">Sign In</button>
+            <button id="tabRegister" class="tab-btn" type="button">Register Employee</button>
+          </div>
+
+          <form id="loginForm" class="stack">
+            <div>
+              <label for="loginUsername">Username or Email</label>
+              <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="e.g. admin or user@company.com" required />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="loginPassword">Password</label>
+                <button id="showForgotBtn" type="button" class="link-btn">Forgot password?</button>
+              </div>
+              <input id="loginPassword" name="password" type="text" class="masked-input" autocomplete="off" placeholder="Enter password" required />
+            </div>
+            <p id="loginError" class="form-error hidden"></p>
+            <button class="btn btn-primary" type="submit">Sign In</button>
+          </form>
+
+          <form id="forgotForm" class="stack hidden">
+            <p class="helper-text">Enter your username or registered email to receive a 6-digit OTP.</p>
+            <div>
+              <label for="forgotIdentifier">Username or Registered Email</label>
+              <input id="forgotIdentifier" type="text" placeholder="e.g. user@company.com" required />
+            </div>
+            <div id="forgotStep2" class="stack hidden">
+              <div>
+                <label for="forgotOtp">6-Digit OTP</label>
+                <input id="forgotOtp" type="text" maxlength="6" placeholder="123456" />
+              </div>
+              <div>
+                <label for="forgotNewPassword">New Password</label>
+                <input id="forgotNewPassword" type="text" class="masked-input" autocomplete="off" minlength="4" placeholder="Min 4 characters" />
+              </div>
+            </div>
+            <p id="forgotError" class="form-error hidden"></p>
+            <p id="forgotSuccess" class="form-success hidden"></p>
+            <div class="form-actions">
+              <button id="forgotSubmitBtn" class="btn btn-primary" type="submit">Send OTP</button>
+              <button id="backToLoginBtn" class="btn btn-ghost" type="button">Back to Sign In</button>
+            </div>
+          </form>
+
+          <form id="registerForm" class="stack hidden">
+            <div>
+              <label for="regFullName">Full Name</label>
+              <input id="regFullName" name="fullName" type="text" placeholder="e.g. Rohan Verma" required />
+            </div>
+            <div>
+              <label for="regEmail">Registered Email *</label>
+              <input id="regEmail" name="email" type="email" placeholder="e.g. rohan@company.com" required />
+            </div>
+            <div>
+              <label for="regDepartment">Department</label>
+              <input id="regDepartment" name="department" type="text" placeholder="e.g. Engineering, HR, Finance" required />
+            </div>
+            <div>
+              <label for="regUsername">Username</label>
+              <input id="regUsername" name="username" type="text" placeholder="Min 3 characters" required />
+            </div>
+            <div>
+              <label for="regPassword">Password</label>
+              <input id="regPassword" name="password" type="text" class="masked-input" autocomplete="off" placeholder="Min 4 characters" required />
+            </div>
+            <p class="helper-text">Self-registration creates an <strong>Employee</strong> account only.</p>
+            <p id="registerError" class="form-error hidden"></p>
+            <button class="btn btn-primary" type="submit">Create Employee Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-lockup">
+          <div class="brand-icon">RT</div>
+          <div>
+            <div class="brand-name">RaiseTicket</div>
+            <div class="brand-sub">Support Workspace</div>
+          </div>
+        </div>
+
+        <nav id="empNav" class="side-nav hidden">
+          <button class="nav-item active" data-emp-tab="create" type="button">
+            <span>New Ticket</span>
+          </button>
+          <button class="nav-item" data-emp-tab="list" type="button">
+            <span>My Tickets</span>
+            <span id="empTicketCount" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" data-emp-tab="emails" type="button">
+            <span>Email Outbox</span>
+            <span id="empEmailCount" class="nav-badge">0</span>
+          </button>
+        </nav>
+
+        <nav id="adminNav" class="side-nav hidden">
+          <button class="nav-item active" data-admin-filter="" type="button">
+            <span>All Complaints</span>
+            <span id="adminTotalBadge" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" data-admin-filter="Open" type="button">
+            <span>Open Queue</span>
+          </button>
+          <button class="nav-item" data-admin-filter="In Progress" type="button">
+            <span>In Progress</span>
+          </button>
+          <button class="nav-item" data-admin-filter="Resolved" type="button">
+            <span>Resolved</span>
+          </button>
+          <button class="nav-item" data-admin-tab="analytics" type="button">
+            <span>Analytics</span>
+          </button>
+          <button class="nav-item" data-admin-tab="emails" type="button">
+            <span>Email Outbox</span>
+            <span id="adminEmailCount" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" data-admin-tab="users" type="button">
+            <span>Users</span>
+            <span id="adminUserCount" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" data-admin-tab="settings" type="button">
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="profile-card">
+          <span id="userRoleBadge" class="role-badge"></span>
+          <div id="userNameLabel" class="profile-name"></div>
+          <div id="userDeptLabel" class="profile-dept"></div>
+        </div>
+        <button id="changePasswordBtn" class="btn btn-sidebar-logout" type="button">Change Password</button>
+        <button id="logoutBtn" class="btn btn-sidebar-logout" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <!-- Employee Views -->
+      <section id="employeeSection" class="hidden">
+        <!-- Tab 1: New Ticket -->
+        <div id="empCreateView">
+          <div class="page-header">
+            <div>
+              <h2 id="ticketFormTitle">Generate New Ticket</h2>
+              <p class="muted">Only employees can create tickets and fill out complaint details.</p>
+            </div>
+            <span class="tag tag-employee">Employee Workspace</span>
+          </div>
+
+          <div class="sla-strip" id="slaStrip">
+            <div class="sla-chip" data-prio="Critical">
+              <div><strong>Critical</strong><small>Critical outage</small></div>
+              <span>2h SLA</span>
+            </div>
+            <div class="sla-chip" data-prio="High">
+              <div><strong>High</strong><small>Work impacted</small></div>
+              <span>4h SLA</span>
+            </div>
+            <div class="sla-chip active" data-prio="Medium">
+              <div><strong>Medium</strong><small>Standard issue</small></div>
+              <span>24h SLA</span>
+            </div>
+            <div class="sla-chip" data-prio="Low">
+              <div><strong>Low</strong><small>Routine inquiry</small></div>
+              <span>48h SLA</span>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <div class="auto-link-banner">
+              Auto-linked to <strong id="empBannerName"></strong>
+            </div>
+
+            <form id="ticketForm" class="stack">
+              <input type="hidden" id="editTicketId" value="" />
+              <div class="row-3">
+                <div>
+                  <label for="ticketEmpName">Employee Name</label>
+                  <input id="ticketEmpName" type="text" readonly />
+                </div>
+                <div>
+                  <label for="ticketEmail">Contact Email (Optional)</label>
+                  <input id="ticketEmail" type="email" placeholder="you@company.com" />
+                </div>
+                <div>
+                  <label for="ticketPhone">Phone / Ext (Optional)</label>
+                  <input id="ticketPhone" type="tel" placeholder="+1 555-0100 or Ext. 204" />
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div>
+                  <label for="ticketContactPref">Preferred Contact Method</label>
+                  <select id="ticketContactPref">
+                    <option value="In-App">In-App Ticket Updates</option>
+                    <option value="Email">Email</option>
+                    <option value="Phone">Phone / Call</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ticketDepartment">Department *</label>
+                  <input id="ticketDepartment" type="text" required />
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div>
+                  <label for="ticketCategory">Category *</label>
+                  <select id="ticketCategory" required>
+                    <option value="">Select category...</option>
+                    <option value="IT & Hardware">IT &amp; Hardware</option>
+                    <option value="Software & Access">Software &amp; Access</option>
+                    <option value="HR & Payroll">HR &amp; Payroll</option>
+                    <option value="Facilities & Workplace">Facilities &amp; Workplace</option>
+                    <option value="Network & Security">Network &amp; Security</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ticketPriority">Priority *</label>
+                  <select id="ticketPriority" required>
+                    <option value="Low">Low (48h SLA)</option>
+                    <option value="Medium" selected>Medium (24h SLA)</option>
+                    <option value="High">High (4h SLA)</option>
+                    <option value="Critical">Critical (2h SLA)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="ticketSubject">Subject *</label>
+                <input id="ticketSubject" type="text" minlength="5" placeholder="Brief summary of the issue" required />
+              </div>
+
+              <div>
+                <label for="ticketDescription">Complaint Details *</label>
+                <textarea id="ticketDescription" rows="5" minlength="10" placeholder="Please provide details, error messages, and steps to reproduce the issue..." required></textarea>
+              </div>
+
+              <div>
+                <label for="ticketAttachment">Attach Error Screenshot / Logs (Optional)</label>
+                <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Click or drag and drop to attach file">
+                  <input id="ticketAttachment" type="file" class="hidden" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log,.doc,.docx,.xls,.xlsx,.zip" />
+                  <div id="dropZoneText">
+                    <strong>Click or Drag &amp; Drop to attach file</strong>
+                    <span>Images, PDF, Logs, Word, Excel, ZIP (Max 3MB)</span>
+                  </div>
+                  <div id="dropZoneFile" class="drop-zone-file hidden">
+                    <span id="attachmentFileName"></span>
+                    <button id="clearAttachmentBtn" type="button" class="btn btn-sm btn-ghost">Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <p id="ticketFormError" class="form-error hidden"></p>
+              <p id="ticketFormSuccess" class="form-success hidden"></p>
+
+              <div class="form-actions">
+                <button id="ticketSubmitBtn" class="btn btn-primary" type="submit">Generate Ticket</button>
+                <button id="cancelEditBtn" class="btn btn-ghost hidden" type="button">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="escalation-bar">
+            <div class="esc-item">
+              <span class="esc-label">Email Support</span>
+              <div class="esc-row">
+                <a id="supportEmailLink" class="esc-link" href="mailto:ticketdesk60@gmail.com?subject=Support%20Inquiry">ticketdesk60@gmail.com</a>
+                <button id="copySupportEmailBtn" type="button" class="btn btn-sm btn-outline">Copy</button>
+              </div>
+            </div>
+            <div class="esc-item">
+              <span class="esc-label">IT Helpline</span>
+              <a id="supportPhoneLink" class="esc-link" href="tel:+18005550199">+1 800-555-0199</a>
+            </div>
+            <div class="esc-item esc-urgent">
+              <span class="esc-label">Urgent Escalation</span>
+              <a id="urgentEmailLink" class="esc-link" href="mailto:ticketdesk60@gmail.com?subject=URGENT%20Escalation">ticketdesk60@gmail.com (2h SLA)</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: My Tickets -->
+        <div id="empListView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>My Submitted Tickets</h2>
+              <p class="muted">Track your complaints and edit details while a ticket is Open.</p>
+            </div>
+          </div>
+          <div id="employeeTicketList" class="ticket-list"></div>
+        </div>
+
+        <!-- Tab 3: Employee Email Outbox -->
+        <div id="empEmailsView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>My Confirmation Emails</h2>
+              <p class="muted">Automatic confirmation mails sent to your registered email when you raise a complaint.</p>
+            </div>
+          </div>
+          <div id="empEmailList" class="ticket-list"></div>
+        </div>
+      </section>
+
+      <!-- Admin View -->
+      <section id="adminSection" class="hidden">
+        <div id="adminTicketsView">
+          <div class="page-header">
+            <div>
+              <h2>Complaint Inbox</h2>
+              <p class="muted">Select any complaint on the left to review details, update status, or reply.</p>
+            </div>
+            <span class="tag tag-admin">Admin Read-Only Details</span>
+          </div>
+
+          <div class="stats-grid" id="adminStats"></div>
+
+          <div class="card filter-card">
+            <div class="filters-bar">
+              <input id="adminSearch" type="search" placeholder="Search ticket ID, employee, subject, or details..." />
+              <select id="adminFilterStatus">
+                <option value="">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+              </select>
+              <select id="adminFilterPriority">
+                <option value="">All Priorities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+              <select id="adminFilterCategory">
+                <option value="">All Categories</option>
+                <option value="IT & Hardware">IT &amp; Hardware</option>
+                <option value="Software & Access">Software &amp; Access</option>
+                <option value="HR & Payroll">HR &amp; Payroll</option>
+                <option value="Facilities & Workplace">Facilities &amp; Workplace</option>
+                <option value="Network & Security">Network &amp; Security</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2-Column Soft Modern Complaint Feed + Inline Detail Panel -->
+          <div class="admin-split">
+            <div class="card feed-pane">
+              <div id="adminTicketList" class="ticket-list"></div>
+            </div>
+
+            <div class="card detail-pane" id="adminDetailPane">
+              <div id="adminDetailEmpty" class="empty-state">
+                Select a complaint from the feed to view details, update status, or reply.
+              </div>
+
+              <div id="adminDetailContent" class="hidden">
+                <div class="modal-header">
+                  <div>
+                    <span id="modalCode" class="ticket-code"></span>
+                    <h2 id="modalTitle"></h2>
+                  </div>
+                </div>
+
+                <div class="modal-meta" id="modalMeta"></div>
+
+                <div class="complaint-box">
+                  <h3>Employee Complaint Details (Read-Only)</h3>
+                  <p id="modalDescription"></p>
+                  <div id="modalAttachmentWrap" class="modal-attachment hidden">
+                    <a id="modalAttachmentLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">View / Download Attachment</a>
+                  </div>
+                </div>
+
+                <form id="adminStatusForm" class="stack">
+                  <input type="hidden" id="modalTicketId" />
+                  <div class="row-2">
+                    <div>
+                      <label for="modalStatus">Resolution Status</label>
+                      <select id="modalStatus">
+                        <option value="Open">Open</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Closed">Closed</option>
+                      </select>
+                    </div>
+                    <div style="display:flex; align-items:flex-end; gap:8px;">
+                      <button class="btn btn-primary" type="submit" style="flex:1;">Update Status</button>
+                      <a id="modalEmailEmployeeBtn" href="#" class="btn btn-outline hidden">Mail Client</a>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="modalAdminNotes">Admin Resolution Notes</label>
+                    <textarea id="modalAdminNotes" rows="2" placeholder="Add resolution notes for the employee..."></textarea>
+                  </div>
+                  <p id="modalError" class="form-error hidden"></p>
+                  <p id="modalSuccess" class="form-success hidden"></p>
+                </form>
+
+                <div class="modal-divider"></div>
+
+                <div class="thread-section">
+                  <h3>Ticket Conversation</h3>
+                  <div id="adminThreadList" class="thread-list"></div>
+                  <form id="adminCommentForm" class="thread-form">
+                    <input id="adminCommentInput" type="text" minlength="2" placeholder="Write a comment in the ticket thread..." required />
+                    <button class="btn btn-primary btn-sm" type="submit">Post</button>
+                  </form>
+                  <p id="adminCommentError" class="form-error hidden"></p>
+                </div>
+
+                <div class="modal-divider"></div>
+
+                <form id="adminReplyForm" class="stack">
+                  <div class="reply-header">
+                    <h3>Reply to Employee via Mail</h3>
+                    <span id="replyToLabel" class="ticket-code"></span>
+                  </div>
+                  <div>
+                    <label for="replySubject">Mail Subject</label>
+                    <input id="replySubject" type="text" minlength="3" required />
+                  </div>
+                  <div>
+                    <label for="replyMessage">Reply Message</label>
+                    <textarea id="replyMessage" rows="2" minlength="5" placeholder="Write your reply to the employee..." required></textarea>
+                  </div>
+                  <p id="replyError" class="form-error hidden"></p>
+                  <p id="replySuccess" class="form-success hidden"></p>
+                  <div class="form-actions">
+                    <button id="sendReplyBtn" class="btn btn-primary btn-sm" type="submit">Send Mail Reply</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminAnalyticsView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>Complaint Analytics</h2>
+              <p class="muted">Resolution performance and breakdown by category, department, and priority.</p>
+            </div>
+          </div>
+          <div id="analyticsKpis" class="stats-grid"></div>
+          <div class="analytics-grid">
+            <div class="card">
+              <div class="card-header"><h3>By Category</h3></div>
+              <div id="analyticsByCategory" class="bar-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>By Department</h3></div>
+              <div id="analyticsByDepartment" class="bar-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>By Priority</h3></div>
+              <div id="analyticsByPriority" class="bar-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminEmailsView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>Email Notification Log</h2>
+              <p class="muted">Automatic notifications triggered for employees and admins when complaints are raised.</p>
+            </div>
+          </div>
+          <div id="adminEmailList" class="ticket-list"></div>
+        </div>
+
+        <div id="adminUsersView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>User &amp; Role Management</h2>
+              <p class="muted">Create new Employee or Admin accounts and activate or deactivate access.</p>
+            </div>
+          </div>
+
+          <div class="grid-admin-users">
+            <div class="card">
+              <div class="card-header">
+                <h3>Create Account</h3>
+              </div>
+              <form id="adminCreateUserForm" class="stack">
+                <div>
+                  <label for="newUserFullName">Full Name *</label>
+                  <input id="newUserFullName" type="text" placeholder="e.g. Neha Kapoor" required />
+                </div>
+                <div>
+                  <label for="newUserEmail">Email *</label>
+                  <input id="newUserEmail" type="email" placeholder="neha@company.com" required />
+                </div>
+                <div class="row-2">
+                  <div>
+                    <label for="newUserDept">Department *</label>
+                    <input id="newUserDept" type="text" placeholder="IT / HR / Finance" required />
+                  </div>
+                  <div>
+                    <label for="newUserRole">Role *</label>
+                    <select id="newUserRole" required>
+                      <option value="employee">Employee</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div>
+                    <label for="newUserUsername">Username *</label>
+                    <input id="newUserUsername" type="text" minlength="3" required />
+                  </div>
+                  <div>
+                    <label for="newUserPassword">Password *</label>
+                    <input id="newUserPassword" type="text" class="masked-input" autocomplete="off" minlength="4" required />
+                  </div>
+                </div>
+                <p id="adminUserError" class="form-error hidden"></p>
+                <p id="adminUserSuccess" class="form-success hidden"></p>
+                <button class="btn btn-primary" type="submit">Create User</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Registered Accounts</h3>
+              </div>
+              <div id="adminUserList" class="ticket-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminSettingsView" class="hidden">
+          <div class="page-header">
+            <div>
+              <h2>Portal &amp; Security Settings</h2>
+              <p class="muted">Configure branding, support contacts, and employee registration rules.</p>
+            </div>
+          </div>
+
+          <div class="card" style="max-width:640px;">
+            <form id="adminSettingsForm" class="stack">
+              <div>
+                <label for="cfgCompanyName">Company / Portal Name</label>
+                <input id="cfgCompanyName" type="text" required />
+              </div>
+              <div class="row-2">
+                <div>
+                  <label for="cfgSupportEmail">Support Email</label>
+                  <input id="cfgSupportEmail" type="email" required />
+                </div>
+                <div>
+                  <label for="cfgSupportPhone">Support Helpline</label>
+                  <input id="cfgSupportPhone" type="text" required />
+                </div>
+              </div>
+              <div>
+                <label for="cfgUrgentEmail">Urgent Escalation Email</label>
+                <input id="cfgUrgentEmail" type="email" required />
+              </div>
+              <div>
+                <label for="cfgAllowedDomains">Allowed Employee Email Domains (comma-separated, blank = any)</label>
+                <input id="cfgAllowedDomains" type="text" placeholder="e.g. yourcompany.com, subsidiary.com" />
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+                <input id="cfgAllowSelfRegister" type="checkbox" style="width:auto;" />
+                Allow employees to self-register on the login page
+              </label>
+              <p id="settingsError" class="form-error hidden"></p>
+              <p id="settingsSuccess" class="form-success hidden"></p>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Employee Ticket Conversation Modal -->
+  <div id="empThreadModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="empThreadTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="empThreadCode" class="ticket-code"></span>
+          <h2 id="empThreadTitle"></h2>
+        </div>
+        <button id="closeEmpThreadBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+
+      <div class="thread-section">
+        <h3>Conversation with Support</h3>
+        <div id="empThreadList" class="thread-list"></div>
+        <form id="empCommentForm" class="thread-form">
+          <input type="hidden" id="empThreadTicketId" />
+          <input id="empCommentInput" type="text" minlength="2" placeholder="Add a follow-up message..." required />
+          <button class="btn btn-primary btn-sm" type="submit">Send</button>
+        </form>
+        <p id="empCommentError" class="form-error hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h2 id="cpTitle">Change Password</h2>
+        <button id="closeCpModalBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <form id="changePasswordForm" class="stack">
+        <div>
+          <label for="cpCurrentPassword">Current Password</label>
+          <input id="cpCurrentPassword" type="text" class="masked-input" autocomplete="off" required />
+        </div>
+        <div>
+          <label for="cpNewPassword">New Password (min 4 characters)</label>
+          <input id="cpNewPassword" type="text" class="masked-input" autocomplete="off" minlength="4" required />
+        </div>
+        <p id="cpError" class="form-error hidden"></p>
+        <p id="cpSuccess" class="form-success hidden"></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
