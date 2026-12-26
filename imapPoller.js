@@ -1,6 +1,6 @@
 const { ImapFlow } = require('imapflow');
 const { simpleParser } = require('mailparser');
-const { extractEmailAddress, stripQuotedReply, sendAdminReplyEmail } = require('./mailer');
+const { extractEmailAddress, stripQuotedReply, sendAdminReplyEmail, sendStatusChangeEmail } = require('./mailer');
 
 const seenImapKeys = new Set();
 
@@ -13,7 +13,7 @@ function extractStatusFromReply(text, currentStatus) {
   const str = String(text || '');
   if (
     /\[RESOLVED\]|\bstatus\s*:\s*resolved\b/i.test(str) ||
-    (/\b(resolved|resloved)\b/i.test(str) && !/\bnot\s+(?:yet\s+)?(resolved|resloved)\b/i.test(str))
+    (/\b(resolved|resloved|resoved)\b/i.test(str) && !/\bnot\s+(?:yet\s+)?(resolved|resloved|resoved)\b/i.test(str))
   ) {
     return 'Resolved';
   }
@@ -112,12 +112,31 @@ async function processInboundReply({
     await db.run('UPDATE tickets SET updated_at = ? WHERE id = ?', [now, ticket.id]);
   }
 
-  // Forward Admin's reply to the Employee if not already directly addressed to them
+  // Forward Admin's reply / status-tracker update to the Employee
   if (senderUser.role === 'admin') {
-    const empRow = await db.get('SELECT email FROM users WHERE id = ?', [ticket.employee_id]);
+    const empRow = await db.get('SELECT id, email, full_name FROM users WHERE id = ?', [ticket.employee_id]);
     const empEmail = (ticket.contact_email || empRow?.email || '').trim().toLowerCase();
     const normalizedTo = toEmails.map((e) => extractEmailAddress(e));
-    if (empEmail && empEmail !== normalizedFrom && !normalizedTo.includes(empEmail)) {
+
+    if (nextStatus !== ticket.status) {
+      await sendStatusChangeEmail({
+        db,
+        ticket: {
+          id: ticket.id,
+          ticketCode: ticket.ticket_code,
+          employeeName: ticket.employee_name,
+          contactEmail: ticket.contact_email || '',
+          category: ticket.category,
+          priority: ticket.priority,
+          slaTarget: ticket.sla_target || 'Within 24 Hours',
+          subject: ticket.subject,
+        },
+        employeeUser: empRow,
+        oldStatus: ticket.status,
+        newStatus: nextStatus,
+        adminNotes: cleanMessage,
+      });
+    } else if (empEmail && empEmail !== normalizedFrom && !normalizedTo.includes(empEmail)) {
       await sendAdminReplyEmail({
         db,
         ticket: { ...ticket, status: nextStatus },
