@@ -1306,4 +1306,15 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp, createRequestHandler };
+let lazyVercelHandler = null;
+function defaultHandler(req, res) {
+  if (!lazyVercelHandler) {
+    lazyVercelHandler = createRequestHandler();
+  }
+  return lazyVercelHandler(req, res);
+}
+
+defaultHandler.createApp = createApp;
+defaultHandler.createRequestHandler = createRequestHandler;
+
+module.exports = defaultHandler;

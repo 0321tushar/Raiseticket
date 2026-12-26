@@ -315,12 +315,15 @@ async function seedUsers(adapter) {
   }
 }
 
-function initDatabase(dbPath = path.join(__dirname, 'tickets.db')) {
+function initDatabase(dbPath) {
   const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (connectionString && !dbPath.endsWith('.test.db') && !dbPath.includes('ticket-tool-')) {
+  const resolvedPath =
+    dbPath ||
+    (process.env.VERCEL ? path.join('/tmp', 'tickets.db') : path.join(__dirname, 'tickets.db'));
+  if (connectionString && !resolvedPath.endsWith('.test.db') && !resolvedPath.includes('ticket-tool-')) {
     return createPgAdapter(connectionString);
   }
-  return createSqliteAdapter(dbPath);
+  return createSqliteAdapter(resolvedPath);
 }
 
 async function getOrCreateSessionSecret(adapter) {
