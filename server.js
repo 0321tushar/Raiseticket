@@ -70,6 +70,7 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.pdf': 'application/pdf',
 };
 
 const TICKET_META_COLS = `t.id, t.ticket_code, t.employee_id, t.employee_name, t.department, t.category,
