@@ -1186,6 +1186,24 @@ el('adminSearch').addEventListener('input', () => {
   });
 });
 
+function closeMobileDrawer() {
+  const sidebar = el('appSidebar');
+  const backdrop = el('sidebarBackdrop');
+  if (sidebar) sidebar.classList.remove('open');
+  if (backdrop) backdrop.classList.add('hidden');
+}
+
+el('mobileMenuBtn')?.addEventListener('click', () => {
+  el('appSidebar')?.classList.add('open');
+  el('sidebarBackdrop')?.classList.remove('hidden');
+});
+
+el('mobileCloseBtn')?.addEventListener('click', closeMobileDrawer);
+el('sidebarBackdrop')?.addEventListener('click', closeMobileDrawer);
+document.querySelectorAll('.side-nav .nav-item, #changePasswordBtn, #logoutBtn').forEach((btn) => {
+  btn.addEventListener('click', closeMobileDrawer);
+});
+
 bootstrap();
 
 setInterval(() => {

@@ -137,14 +137,25 @@
 
   <!-- Authenticated App Shell -->
   <div id="appShell" class="app-shell hidden">
-    <aside class="sidebar">
+    <header class="mobile-topbar">
+      <div class="mobile-topbar-left">
+        <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Open menu">&#9776;</button>
+        <div class="brand-icon" style="width:30px;height:30px;font-size:12px;">RT</div>
+        <span class="brand-name" style="font-size:16px;">RaiseTicket</span>
+      </div>
+    </header>
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+    <aside id="appSidebar" class="sidebar">
       <div class="sidebar-top">
-        <div class="brand-lockup">
-          <div class="brand-icon">RT</div>
-          <div>
-            <div class="brand-name">RaiseTicket</div>
-            <div class="brand-sub">Support Workspace</div>
+        <div class="sidebar-brand-row">
+          <div class="brand-lockup">
+            <div class="brand-icon">RT</div>
+            <div>
+              <div class="brand-name">RaiseTicket</div>
+              <div class="brand-sub">Support Workspace</div>
+            </div>
           </div>
+          <button id="mobileCloseBtn" class="mobile-close-btn" type="button" aria-label="Close menu">&times;</button>
         </div>
 
         <nav id="empNav" class="side-nav hidden">
