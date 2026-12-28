@@ -1121,22 +1121,33 @@ input:focus, select:focus, textarea:focus {
 .bar-fill.prio-Medium { background: #0284c7; }
 .bar-fill.prio-Low { background: #64748b; }
 
+.ticket-subject,
+.ticket-desc,
+.detail-desc,
+.thread-msg-body {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 @media (max-width: 920px) {
   .auth-split {
     grid-template-columns: 1fr;
-  }
-  .auth-brand-panel {
-    padding: 32px 24px;
-  }
-  .auth-hero h2 {
-    font-size: 24px;
-  }
-  .auth-stats-bar {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    min-height: auto;
   }
   .auth-form-panel {
-    padding: 32px 20px;
+    order: -1;
+    padding: 28px 20px;
+  }
+  .auth-brand-panel {
+    padding: 28px 20px;
+    gap: 20px;
+  }
+  .auth-hero h2 {
+    font-size: 22px;
+  }
+  .auth-stats-bar {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
   }
   .app-shell,
   .grid-admin-users,
@@ -1150,16 +1161,95 @@ input:focus, select:focus, textarea:focus {
   .sidebar {
     height: auto;
     position: static;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .sidebar-top {
+    gap: 12px;
+  }
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-item {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .sidebar-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .profile-card {
+    flex: 1 1 180px;
+    padding: 8px 12px;
+  }
+  .btn-sidebar-logout {
+    width: auto;
+    padding: 8px 12px;
+    font-size: 12px;
   }
   .sla-strip,
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .escalation-bar,
-  .stats-grid,
   .filters-bar,
   .row-2,
   .row-3 {
     grid-template-columns: 1fr;
   }
   .workspace {
-    padding: 20px;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .page-header h2 {
+    font-size: 19px;
+  }
+  .auth-stats-bar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .sla-strip,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .ticket-top,
+  .form-actions,
+  .thread-form {
+    flex-wrap: wrap;
+  }
+  .thread-form input {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+  .modal {
+    padding: 12px;
+  }
+  .modal-card {
+    padding: 18px 16px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
